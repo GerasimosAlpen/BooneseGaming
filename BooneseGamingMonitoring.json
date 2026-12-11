@@ -5,8 +5,8 @@
     "name": "adfvc64",
     "namespace": "default",
     "uid": "b0d7d9d0-a844-4d07-89bd-1c94ca17fe7f",
-    "resourceVersion": "1797004521755992",
-    "generation": 8,
+    "resourceVersion": "1797006307789997",
+    "generation": 12,
     "creationTimestamp": "2026-12-11T15:14:34Z",
     "labels": {
       "grafana.app/deprecatedInternalID": "1204676346839040"
@@ -15,7 +15,7 @@
       "grafana.app/createdBy": "user:cg6ymok6i9loga",
       "grafana.app/saved-from-ui": "Grafana v13.4.0 (e360c799ed)",
       "grafana.app/updatedBy": "user:cg6ymok6i9loga",
-      "grafana.app/updatedTimestamp": "2026-12-11T15:55:21Z"
+      "grafana.app/updatedTimestamp": "2026-12-11T16:25:07Z"
     }
   },
   "spec": {
@@ -65,8 +65,8 @@
                         "name": "eg6yo7doy9qf4a"
                       },
                       "spec": {
-                        "editorMode": "builder",
-                        "expr": "process_resident_memory_bytes / 1024 / 1024",
+                        "editorMode": "code",
+                        "expr": "process_resident_memory_bytes / 1000 / 1000",
                         "legendFormat": "__auto",
                         "range": true
                       }
@@ -210,10 +210,6 @@
                       {
                         "value": 0,
                         "color": "green"
-                      },
-                      {
-                        "value": 80,
-                        "color": "red"
                       }
                     ]
                   },
@@ -232,7 +228,7 @@
         "kind": "Panel",
         "spec": {
           "id": 3,
-          "title": "Time Series",
+          "title": "CPU Usage",
           "description": "",
           "links": [],
           "data": {
@@ -255,7 +251,7 @@
                         "expr": "rate(process_cpu_seconds_total[1m]) * 100",
                         "instant": false,
                         "interval": "",
-                        "legendFormat": "{{label_name}}",
+                        "legendFormat": "__auto",
                         "range": true
                       }
                     },
@@ -439,7 +435,7 @@
       "hideTimepicker": false,
       "fiscalYearStartMonth": 0
     },
-    "title": "Grafana Lab",
+    "title": "Boonese Gaming Monitoring",
     "variables": [],
     "preferences": {
       "layout": {
