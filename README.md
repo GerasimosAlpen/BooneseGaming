@@ -57,6 +57,71 @@ $ npm run test:e2e
 $ npm run test:cov
 ```
 
+## Task 1: Jest Unit Testing
+
+### Implementation
+Automated tests for the purchase transaction workflow live in `src/transactions/transactions.controller.spec.ts` using Jest and `supertest` against `TransactionsModule` and `SqliteService`:
+
+```
+POST http://localhost:3030/transactions/purchase
+```
+
+| Hook / Helper | Purpose |
+|---|---|
+| `beforeAll` | Initializes `TransactionsModule` as a NestJS testing app and resolves `SqliteService` |
+| `beforeEach` | Clears `transactions` and resets `game_keys` status to `'AVAILABLE'` |
+| `afterAll` | Restores database state and closes the NestJS application |
+
+### Test Scenarios
+
+| Scenario | Request / Setup | Expected Result |
+|---|---|---|
+| Successful Purchase | `POST /transactions/purchase` with `userId: 2`, `gameId: 1` | Returns `201`, response body contains `key`, and `game_keys.status` updates to `'SOLD'` |
+| Out of Stock Validation | Marks all keys for `gameId: 2` as `'SOLD'`, then calls `POST /transactions/purchase` | Returns `400` and row count in `transactions` stays unchanged |
+| Not Found Game | `POST /transactions/purchase` with `userId: 2`, `gameId: 9999` | Returns `404` |
+
+### How to Run
+1. Install dependencies (if not installed yet):
+   ```bash
+   npm install
+   ```
+2. Run the Jest test suite:
+   ```bash
+   npm run test
+   ```
+
+## Task 2: Load Testing with Grafana k6
+
+### Implementation
+The k6 load test script is located at `test-load.js` in the project root and targets the game catalog endpoint:
+
+```
+GET http://localhost:3030/games
+```
+
+Each Virtual User sends a `GET` request, checks that the response status is `200`, and waits `0.5` seconds (`sleep(0.5)`) between iterations.
+
+### Load Configuration (`test-load.js`)
+
+| Setting | Value |
+|---|---|
+| Ramp-up Stage | `0` to `50` VUs over `15s` |
+| Steady Load Stage | Hold `50` VUs for `30s` |
+| Ramp-down Stage | `50` to `0` VUs over `15s` |
+| `http_req_duration` Threshold | `p(95) < 250ms` |
+| `http_req_failed` Threshold | `rate < 0.02` (`< 2%`) |
+
+### How to Run
+1. Install Grafana k6 (`2.0.0` or compatible) and start the NestJS backend:
+   ```bash
+   npm run start:dev
+   ```
+2. In a separate terminal at the project root, run the load test:
+   ```bash
+   k6 run test-load.js
+   ```
+3. Verify both `http_req_duration` and `http_req_failed` thresholds pass with exit code `0`.
+
 ## Task 3: Prometheus Telemetry Metrics
 
 ### Implementation
@@ -103,6 +168,25 @@ Key metrics used by the Grafana dashboard (Task 4):
    ```
 4. Open http://localhost:9090/targets and make sure the `boonese-gaming` job is **UP**.
 5. (Optional) In the Query tab, run `process_resident_memory_bytes` to see the data.
+
+## Task 4: Grafana Dashboard
+
+### Implementation
+The dashboard layout is exported for external sharing in `boonese-gaming-dashboard.json` (Grafana OSS `13.0.2`) and reads telemetry scraped by Prometheus in Task 3.
+
+### Dashboard Panels (`boonese-gaming-dashboard.json`)
+
+| Panel | Visualization | PromQL Query | Unit |
+|---|---|---|---|
+| Memory Usage | Gauge | `process_resident_memory_bytes / 1000 / 1000` | `decmbytes` (MB) |
+| Process Uptime | Stat | `time() - process_start_time_seconds` | `dtdhms` (Duration `d hh:mm:ss`) |
+| CPU Usage | Time Series | `rate(process_cpu_seconds_total[1m]) * 100` | `percent` (`%`) |
+
+### How to Run
+1. Start the NestJS backend (`npm run start:dev`) and Prometheus (`prometheus.yml`) from Task 3.
+2. Start Grafana OSS (`http://localhost:3000`) and add a **Prometheus** data source pointing to your Prometheus server (`http://localhost:9090`, or `http://host.docker.internal:9090` if Grafana runs in Docker).
+3. Open **Dashboards -> New -> Import**, upload `boonese-gaming-dashboard.json`, and map the Prometheus data source.
+4. Set the time range to **Last 5 minutes** with a `5s` refresh interval, then run `k6 run test-load.js` to observe Memory Usage, Process Uptime, and CPU Usage update live.
 
 ## Deployment
 
